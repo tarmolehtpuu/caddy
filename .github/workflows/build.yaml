@@ -2,10 +2,6 @@ on:
   push:
     branches:
       - master
-    paths:
-      - build.yaml
-      - packages/caddy/BUILD
-      - packages/caddy/VERSION
 
 env:
   GO_VERSION: 1.26.2
@@ -23,8 +19,8 @@ jobs:
 
       - name: Read version
         run: |
-          echo "CADDY_VERSION=$(cat caddy/VERSION)" >> $GITHUB_ENV
-          echo "CADDY_BUILD=$(cat caddy/BUILD)" >> $GITHUB_ENV
+          echo "CADDY_VERSION=$(cat VERSION)" >> $GITHUB_ENV
+          echo "CADDY_BUILD=$(cat BUILD)" >> $GITHUB_ENV
 
       - name: Install go
         uses: actions/setup-go@v6
