@@ -60,7 +60,7 @@ jobs:
             --repo ${{ github.repository }} \
             --title "Caddy v${{ env.CADDY_VERSION }}-${{ env.CADDY_BUILD }}" \
             --notes "Caddy v${{ env.CADDY_VERSION }}-${{ env.CADDY_BUILD }} (linux-amd64|linux-arm64)" \
-            *.zip *.sha256
+            "v${{ env.CADDY_VERSION }}-${{ env.CADDY_BUILD }}" *.zip *.sha256
 
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
