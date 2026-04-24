@@ -1,0 +1,73 @@
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - build.yaml
+      - packages/caddy/BUILD
+      - packages/caddy/VERSION
+
+env:
+  GO_VERSION: 1.26.2
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Read version
+        run: |
+          echo "CADDY_VERSION=$(cat caddy/VERSION)" >> $GITHUB_ENV
+          echo "CADDY_BUILD=$(cat caddy/BUILD)" >> $GITHUB_ENV
+
+      - name: Install go
+        uses: actions/setup-go@v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Install xcaddy
+        run: go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
+
+      - name: Build caddy
+        run: |
+          GOOS=linux GOARCH=amd64 xcaddy build v${{ env.CADDY_VERSION }} \
+            --output caddy-linux-amd64 \
+            --with github.com/caddy-dns/cloudflare
+          GOOS=linux GOARCH=arm64 xcaddy build v${{ env.CADDY_VERSION }} \
+            --output caddy-linux-arm64 \
+            --with github.com/caddy-dns/cloudflare
+        env:
+          GOPATH: ${{ runner.workspace }}/go
+
+      - name: Generate zip
+        run: |
+          zip caddy-${{ env.CADDY_VERSION }}-${{ env.CADDY_BUILD }}-linux-amd64.zip caddy-linux-amd64
+          zip caddy-${{ env.CADDY_VERSION }}-${{ env.CADDY_BUILD }}-linux-arm64.zip caddy-linux-arm64
+
+      - name: Generate checksum
+        run: |
+          sha256sum caddy-${{ env.CADDY_VERSION }}-${{ env.CADDY_BUILD }}-linux-amd64.zip > caddy-${{ env.CADDY_VERSION }}-${{ env.CADDY_BUILD }}-linux-amd64.sha256
+          sha256sum caddy-${{ env.CADDY_VERSION }}-${{ env.CADDY_BUILD }}-linux-arm64.zip > caddy-${{ env.CADDY_VERSION }}-${{ env.CADDY_BUILD }}-linux-arm64.sha256
+
+      - name: List contents
+        run: ls -la
+
+      - name: Upload release
+        run: |
+          gh release create \
+            --repo ${{ github.repository }} \
+            --title "Caddy v${{ env.CADDY_VERSION }}-${{ env.CADDY_BUILD }}" \
+            --notes "Caddy v${{ env.CADDY_VERSION }}-${{ env.CADDY_BUILD }} (linux-amd64|linux-arm64)" \
+            caddy-${{ env.CADDY_VERSION }}-${{ env.CADDY_BUILD }}-linux-amd64.zip \
+            caddy-${{ env.CADDY_VERSION }}-${{ env.CADDY_BUILD }}-linux-amd64.sha256 \
+            caddy-${{ env.CADDY_VERSION }}-${{ env.CADDY_BUILD }}-linux-arm64.zip \
+            caddy-${{ env.CADDY_VERSION }}-${{ env.CADDY_BUILD }}-linux-arm64.sha256
+
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
